@@ -1,0 +1,69 @@
+global:
+  rbac:
+    create: true
+
+
+prometheus:
+  promtheusSpec:
+    retention: 15d
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: standard
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 30Gi
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+
+  service:
+    type: ClusterIP
+
+alertmanager:
+  alertmanagerSpec:
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: standard
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 5Gi
+
+  config:
+    global:
+      resolve_timeout: 5m
+      smtp_smarthost: 'smtp.gmail.com:587'
+      smtp_from: 'alerts@yourdomain-or-gmail.com'
+      smtp_hello: 'your.cluster.domain'
+      smtp_require_tls: true
+      smtp_auth_username: 'yourgmail@gmail.com'
+      smtp_auth_password: 'REPLACE_WITH_GMAIL_APP_PASSWORD'  # Use an App Password
+
+    route:
+      receiver: oncall-email
+      group_by: ['alertname','namespace']
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 3h
+
+    receivers:
+      - name: oncall-email
+        email_configs:
+          - to: 'oncall@yourcompany.com'
+            headers:
+              Subject: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }} ({{ .CommonLabels.severity | default "unknown" }})'
+            html: >-
+              <b>Status:</b> {{ .Status | toUpper }}<br/>
+              <b>Alert:</b> {{ .CommonLabels.alertname }}<br/>
+              <b>Severity:</b> {{ .CommonLabels.severity }}<br/>
+              <b>Namespace:</b> {{ .CommonLabels.namespace }}<br/>
+              <b>Summary:</b> {{ .CommonAnnotations.summary }}<br/>
+              <b>Description:</b> {{ .CommonAnnotations.description }}<br/>
+
+grafana:
+  defaultDash: true

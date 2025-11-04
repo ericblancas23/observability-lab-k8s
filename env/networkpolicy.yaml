@@ -5,7 +5,7 @@ metadata:
   namespace: monitoring
 spec:
   podSelector: {}
-  policuyTypes: ["Ingress", "Egress"]
+  policyTypes: ["Ingress", "Egress"]
   ingress:
     - {}
   egress:
